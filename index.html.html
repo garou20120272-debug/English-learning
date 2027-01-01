@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClipDeck — Студия оформления записей экрана</title>
+<style>
+  :root {
+    --bg: #0f0f11;
+    --panel: #161619;
+    --surface: #1e1e22;
+    --surface-hover: #26262b;
+    --border: #28282e;
+    --border-strong: #3a3a42;
+    --text: #f4f4f5;
+    --text-dim: #a1a1aa;
+    --text-muted: #71717a;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.16);
+    --amber: #d97706;
+    --danger: #ef4444;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: 48px 1fr 116px;
+    grid-template-columns: 1fr 276px;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Header */
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    min-width: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 13.5px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--text);
+    color: var(--bg);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .brand-mark svg { width: 13px; height: 13px; }
+
+  .header-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .btn-primary:hover { background: #e4e4e7; border-color: #e4e4e7; }
+
+  .btn-accent {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-accent:hover { background: #2563eb; border-color: #2563eb; }
+
+  .btn-pro {
+    background: transparent;
+    border-color: #3f3f46;
+    color: #fbbf24;
+  }
+  .btn-pro.unlocked {
+    color: #4ade80;
+    border-color: rgba(74, 222, 128, 0.35);
+    background: rgba(74, 222, 128, 0.08);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-dim);
+  }
+  .btn-ghost:hover { background: var(--surface); color: var(--text); border-color: transparent; }
+
+  .btn-danger {
+    color: #f87171;
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.25);
+  }
+  .btn-danger:hover { background: rgba(239, 68, 68, 0.16); }
+
+  .segmented {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .segmented button {
+    height: 24px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 12px;
+    transition: background 0.12s, color 0.12s;
+  }
+  .segmented button:hover { color: var(--text); }
+  .segmented button.active {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+  .segmented.full { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+
+  /* Preview Stage */
+  .stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: var(--bg);
+    overflow: hidden;
+    min-width: 0;
+    min-height: 0;
+  }
+  .stage.dragover::after {
+    content: "Отпусти видео, чтобы открыть";
+    position: absolute;
+    inset: 12px;
+    border: 2px dashed var(--accent);
+    border-radius: 12px;
+    background: rgba(15, 15, 17, 0.85);
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    z-index: 10;
+  }
+
+  canvas#preview {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 6px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    cursor: default;
+    display: block;
+  }
+  canvas#preview.focus-mode { cursor: crosshair; }
+
+  .stage-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: rgba(22, 22, 25, 0.88);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11.5px;
+    pointer-events: none;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .stage-hint.visible { opacity: 1; }
+
+  .source-badge {
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: rgba(22, 22, 25, 0.82);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11px;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Inspector */
+  aside.inspector {
+    grid-row: 2 / 4;
+    grid-column: 2;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .swatch {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.12);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.1s;
+    background: var(--surface);
+    color: var(--text-dim);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+  }
+  .swatch:hover { transform: scale(1.04); }
+  .swatch.active {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  .control {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .control-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+  .control-val {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--surface-hover);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid var(--panel);
+    box-shadow: 0 0 0 1px var(--border-strong);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid var(--panel);
+    cursor: pointer;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-dim);
+    font-size: 12.5px;
+  }
+  .switch {
+    width: 34px;
+    height: 19px;
+    border-radius: 99px;
+    background: var(--surface-hover);
+    border: 1px solid var(--border-strong);
+    position: relative;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .switch.on { background: var(--accent); border-color: var(--accent); }
+  .switch.on::after { transform: translateX(15px); background: #fff; }
+
+  .tag-pro {
+    font-size: 10px;
+    font-weight: 600;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+    padding: 1px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.02em;
+  }
+
+  .empty-note {
+    color: var(--text-muted);
+    font-size: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  /* Timeline */
+  footer.timeline {
+    grid-row: 3;
+    grid-column: 1;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .tl-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tl-left, .tl-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .timecode {
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-left: 4px;
+    white-space: nowrap;
+  }
+  .timecode strong { color: var(--text); font-weight: 500; }
+
+  .tl-tracks {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    justify-content: center;
+    user-select: none;
+  }
+
+  .track-scrub {
+    position: relative;
+    height: 22px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .track-progress {
+    height: 100%;
+    background: rgba(244, 244, 245, 0.09);
+    border-right: 1px solid rgba(244, 244, 245, 0.25);
+    pointer-events: none;
+  }
+
+  .track-zooms {
+    position: relative;
+    height: 28px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .zoom-pill {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    border-radius: 4px;
+    background: rgba(59, 130, 246, 0.22);
+    border: 1px solid rgba(59, 130, 246, 0.55);
+    color: #dbeafe;
+    font-size: 11px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    cursor: pointer;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: background 0.1s, border-color 0.1s;
+  }
+  .zoom-pill:hover { background: rgba(59, 130, 246, 0.34); }
+  .zoom-pill.active {
+    background: var(--accent);
+    border-color: #93c5fd;
+    color: #fff;
+  }
+
+  .playhead {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background: var(--text);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .playhead::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: -4px;
+    width: 10px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--text);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 380px;
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+  .modal h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .modal p { color: var(--text-dim); font-size: 12.5px; }
+  .modal-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--text);
+    font-size: 12.5px;
+  }
+  .modal-list li { display: flex; align-items: center; gap: 8px; }
+  .modal-list li::before {
+    content: "✓";
+    color: #4ade80;
+    font-weight: 700;
+  }
+
+  .field {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+  }
+  .field:focus { border-color: var(--accent); }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .progress-wrap {
+    height: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.08s linear;
+  }
+
+  .toast {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s, transform 0.16s;
+    z-index: 60;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .error-text { color: #f87171; font-size: 12px; min-height: 16px; }
+
+  @media (max-width: 820px) {
+    html, body { overflow: auto; }
+    .app {
+      grid-template-rows: auto minmax(280px, 46vh) 118px auto;
+      grid-template-columns: 1fr;
+      height: auto;
+      min-height: 100vh;
+    }
+    header { flex-wrap: wrap; padding: 8px 10px; }
+    aside.inspector {
+      grid-row: 4;
+      grid-column: 1;
+      border-left: none;
+      border-top: 1px solid var(--border);
+    }
+    footer.timeline { grid-row: 3; grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-group">
+      <div class="brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </span>
+        ClipDeck
+      </div>
+      <button class="btn" id="btnOpenVideo" title="Открыть MP4, WebM или MOV">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Видео
+      </button>
+      <button class="btn" id="btnRecordScreen" title="Записать экран в браузере">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+        Запись
+      </button>
+    </div>
+
+    <div class="segmented" id="aspectGroup">
+      <button data-aspect="16:9" class="active">16:9</button>
+      <button data-aspect="9:16">9:16</button>
+      <button data-aspect="1:1">1:1</button>
+    </div>
+
+    <div class="header-group">
+      <button class="btn btn-pro" id="btnProModal">Pro — $15</button>
+      <button class="btn btn-primary" id="btnExportModal">Экспорт</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="source-badge" id="sourceBadge">Демо-запись</div>
+    <canvas id="preview"></canvas>
+    <div class="stage-hint" id="stageHint">Кликни по экрану, чтобы задать точку зума</div>
+  </main>
+
+  <aside class="inspector">
+    <div class="section">
+      <div class="section-title">Фон</div>
+      <div class="swatches" id="bgSwatches"></div>
+      <input type="file" id="bgFileInput" accept="image/*" hidden>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Оформление</div>
+      <div class="control">
+        <div class="control-head"><span>Отступ</span><span class="control-val" id="valPadding">64px</span></div>
+        <input type="range" id="rangePadding" min="0" max="150" value="64">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Скругление</span><span class="control-val" id="valRadius">16px</span></div>
+        <input type="range" id="rangeRadius" min="0" max="36" value="16">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Тень</span><span class="control-val" id="valShadow">60%</span></div>
+        <input type="range" id="rangeShadow" min="0" max="100" value="60">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Рамка</span></div>
+        <div class="segmented full" id="frameGroup">
+          <button data-frame="none">Нет</button>
+          <button data-frame="window" class="active">Окно</button>
+          <button data-frame="browser">Браузер</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>Активный зум</span>
+        <span id="zoomBadge" style="color:var(--accent); text-transform:none; letter-spacing:0;"></span>
+      </div>
+      <div id="zoomEditor">
+        <div class="empty-note">Выбери блок на дорожке снизу или нажми «+ Зум»</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Подпись / Заголовок</div>
+      <div class="control">
+        <input class="field" id="overlayText" placeholder="Например: Как сделать за 10 секунд" style="height:30px; font-size:12px;">
+      </div>
+      <div class="control">
+        <div class="segmented full" id="overlayPosGroup">
+          <button data-pos="top" class="active">Сверху</button>
+          <button data-pos="bottom">Снизу</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>Проект</span>
+        <span id="saveStatus" style="color:#4ade80; text-transform:none; letter-spacing:0; font-weight:500;">Автосохранение</span>
+      </div>
+      <button class="btn" id="btnResetProject" style="width:100%; justify-content:center;">Сбросить настройки</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Водяной знак</div>
+      <div class="toggle-row" id="watermarkToggle">
+        <span class="toggle-label">Убрать водяной знак <span class="tag-pro" id="wmProTag">PRO</span></span>
+        <span class="switch" id="wmSwitch"></span>
+      </div>
+    </div>
+  </aside>
+
+  <footer class="timeline">
+    <div class="tl-controls">
+      <div class="tl-left">
+        <button class="btn" id="btnPlay" style="width:32px; justify-content:center; padding:0;" title="Пробел — пауза/старт">
+          <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+        <button class="btn btn-ghost" id="btnRestart" style="width:30px; justify-content:center; padding:0;" title="В начало">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        </button>
+        <div class="timecode"><strong id="tcCurrent">00:00.0</strong> / <span id="tcTotal">00:12.0</span></div>
+      </div>
+      <div class="tl-right">
+        <div class="segmented" id="speedGroup" title="Скорость воспроизведения">
+          <button data-speed="0.5">0.5×</button>
+          <button data-speed="1" class="active">1×</button>
+          <button data-speed="1.5">1.5×</button>
+          <button data-speed="2">2×</button>
+        </div>
+        <button class="btn" id="btnSnapshot" title="Скачать текущий кадр как PNG">Снимок PNG</button>
+        <button class="btn" id="btnAddZoom">+ Зум</button>
+      </div>
+    </div>
+
+    <div class="tl-tracks" id="tlTracks">
+      <div class="track-scrub" id="trackScrub">
+        <div class="track-progress" id="trackProgress"></div>
+      </div>
+      <div class="track-zooms" id="trackZooms"></div>
+      <div class="playhead" id="playhead"></div>
+    </div>
+  </footer>
+</div>
+
+<input type="file" id="videoFileInput" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>
+
+<!-- Pro Modal -->
+<div class="modal-backdrop" id="proModal">
+  <div class="modal">
+    <div>
+      <h2>ClipDeck Pro — навсегда</h2>
+      <p style="margin-top:4px;">Разовая оплата $15 без подписок. Все обновления входят.</p>
+    </div>
+    <ul class="modal-list">
+      <li>Экспорт без водяного знака</li>
+      <li>Качество 1080p и 4K</li>
+      <li>Все будущие фоны и рамки</li>
+    </ul>
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <input class="field" id="licenseInput" placeholder="Ключ активации (тест: PRO-DEMO)" autocomplete="off">
+      <div class="error-text" id="licenseError"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnClosePro">Закрыть</button>
+      <button class="btn btn-accent" id="btnActivatePro">Активировать</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal-backdrop" id="exportModal">
+  <div class="modal">
+    <div>
+      <h2>Экспорт видео</h2>
+      <p style="margin-top:4px;">Рендер идёт локально в браузере, файл никуда не загружается.</p>
+    </div>
+    <div class="control">
+      <div class="control-head"><span>Качество</span></div>
+      <div class="segmented full" id="exportQualityGroup">
+        <button data-q="720" class="active">720p</button>
+        <button data-q="1080">1080p PRO</button>
+        <button data-q="2160">4K PRO</button>
+      </div>
+    </div>
+    <div id="exportProgressWrap" style="display:none; flex-direction:column; gap:6px;">
+      <div class="control-head"><span id="exportStatusText">Рендер…</span><span class="control-val" id="exportPct">0%</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="exportBar"></div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnCloseExport">Закрыть</button>
+      <button class="btn btn-primary" id="btnStartExport">Скачать видео</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const BACKGROUNDS = [
+    { id: 'slate', css: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', stops: ['#1e293b', '#0f172a'] },
+    { id: 'mist', css: 'linear-gradient(135deg, #334155 0%, #1e1b4b 100%)', stops: ['#334155', '#1e1b4b'] },
+    { id: 'sand', css: 'linear-gradient(135deg, #d6ccc2 0%, #b0a396 100%)', stops: ['#d6ccc2', '#b0a396'] },
+    { id: 'sage', css: 'linear-gradient(135deg, #3f5c52 0%, #1e2c27 100%)', stops: ['#3f5c52', '#1e2c27'] },
+    { id: 'dusk', css: 'linear-gradient(135deg, #5b4b6b 0%, #27272a 100%)', stops: ['#5b4b6b', '#27272a'] },
+    { id: 'ocean', css: 'linear-gradient(135deg, #1d4e6b 0%, #0f2537 100%)', stops: ['#1d4e6b', '#0f2537'] },
+    { id: 'warm', css: 'linear-gradient(135deg, #6b4e3d 0%, #2c211c 100%)', stops: ['#6b4e3d', '#2c211c'] },
+    { id: 'light', css: 'linear-gradient(135deg, #e4e4e7 0%, #c7c7cf 100%)', stops: ['#e4e4e7', '#c7c7cf'] },
+    { id: 'solid', css: '#18181b', stops: ['#18181b', '#18181b'] }
+  ];
+
+  const ASPECTS = {
+    '16:9': { w: 1280, h: 720 },
+    '9:16': { w: 720, h: 1280 },
+    '1:1':  { w: 900, h: 900 }
+  };
+
+  let state = {
+    aspect: '16:9',
+    bgId: 'slate',
+    customBgImg: null,
+    padding: 64,
+    radius: 16,
+    shadow: 60,
+    frame: 'window',
+    watermark: true,
+    isPro: false,
+    playing: true,
+    currentTime: 0,
+    duration: 12,
+    sourceMode: 'demo', // 'demo' | 'video'
+    sourceName: 'Демо-запись',
+    zooms: [
+      { id: 'z1', start: 2.0, duration: 3.2, scale: 1.65, fx: 0.36, fy: 0.48, ease: 'smooth' },
+      { id: 'z2', start: 6.8, duration: 3.0, scale: 1.5, fx: 0.7, fy: 0.35, ease: 'smooth' }
+    ],
+    selectedZoomId: 'z1',
+    overlayText: '',
+    overlayPos: 'top',
+    speed: 1,
+    exportQuality: 720,
+    exporting: false
+  };
+
+  try {
+    if (localStorage.getItem('framezoom_pro') === '1' || localStorage.getItem('clipdeck_pro') === '1') {
+      state.isPro = true;
+      state.watermark = false;
+    }
+  } catch (e) {}
+
+  const $ = id => document.getElementById(id);
+  const preview = $('preview');
+  const ctx = preview.getContext('2d');
+
+  // Offscreen demo source canvas (1280x720)
+  const demoCanvas = document.createElement('canvas');
+  demoCanvas.width = 1280;
+  demoCanvas.height = 720;
+  const dctx = demoCanvas.getContext('2d');
+
+  const videoEl = document.createElement('video');
+  videoEl.playsInline = true;
+  videoEl.muted = false;
+  videoEl.crossOrigin = 'anonymous';
+  let videoUrl = null;
+  let mediaRecorderRec = null;
+  let recStream = null;
+  let exportRecorder = null;
+  let exportCancel = false;
+  let rafId = null;
+  let lastFrameTs = performance.now();
+  let draggingScrub = false;
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function fmtTime(sec) {
+    const s = Math.max(0, sec || 0);
+    const m = Math.floor(s / 60);
+    const r = (s % 60).toFixed(1).padStart(4, '0');
+    return `${String(m).padStart(2, '0')}:${r}`;
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function easeSnappy(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function drawDemoFrame(t) {
+    const w = 1280, h = 720;
+    dctx.fillStyle = '#fafafa';
+    dctx.fillRect(0, 0, w, h);
+
+    // Sidebar
+    dctx.fillStyle = '#f4f4f5';
+    dctx.fillRect(0, 0, 220, h);
+    dctx.fillStyle = '#e4e4e7';
+    dctx.fillRect(220, 0, 1, h);
+
+    // Brand
+    dctx.fillStyle = '#18181b';
+    dctx.beginPath();
+    dctx.roundRect(24, 24, 26, 26, 7);
+    dctx.fill();
+    dctx.font = '600 16px -apple-system, sans-serif';
+    dctx.fillText('StudioDesk', 60, 43);
+
+    const nav = ['Обзор', 'Проекты', 'Аналитика', 'Файлы', 'Настройки'];
+    nav.forEach((label, i) => {
+      const y = 96 + i * 42;
+      if (i === 0) {
+        dctx.fillStyle = '#e4e4e7';
+        dctx.beginPath();
+        dctx.roundRect(14, y - 14, 192, 34, 7);
+        dctx.fill();
+      }
+      dctx.fillStyle = i === 0 ? '#18181b' : '#71717a';
+      dctx.font = i === 0 ? '600 14px -apple-system, sans-serif' : '500 14px -apple-system, sans-serif';
+      dctx.fillText(label, 28, y + 8);
+    });
+
+    // Header
+    dctx.fillStyle = '#18181b';
+    dctx.font = '600 24px -apple-system, sans-serif';
+    dctx.fillText('Обзор продаж', 260, 56);
+    dctx.fillStyle = '#71717a';
+    dctx.font = '400 14px -apple-system, sans-serif';
+    dctx.fillText('Последние 30 дней • Автообновление', 260, 80);
+
+    // Stat cards
+    const stats = [
+      { k: 'Выручка', v: '$4,280', d: '+18%' },
+      { k: 'Покупатели', v: '312', d: '+9%' },
+      { k: 'Конверсия', v: '4.6%', d: '+0.8%' }
+    ];
+    stats.forEach((s, i) => {
+      const x = 260 + i * 326;
+      const y = 112;
+      dctx.fillStyle = '#ffffff';
+      dctx.strokeStyle = '#e4e4e7';
+      dctx.lineWidth = 1.5;
+      dctx.beginPath();
+      dctx.roundRect(x, y, 304, 108, 12);
+      dctx.fill();
+      dctx.stroke();
+
+      dctx.fillStyle = '#71717a';
+      dctx.font = '500 13px -apple-system, sans-serif';
+      dctx.fillText(s.k, x + 22, y + 34);
+
+      dctx.fillStyle = '#18181b';
+      dctx.font = '700 32px -apple-system, sans-serif';
+      dctx.fillText(s.v, x + 22, y + 78);
+
+      dctx.fillStyle = '#16a34a';
+      dctx.font = '600 13px -apple-system, sans-serif';
+      dctx.fillText(s.d, x + 236, y + 74);
+    });
+
+    // Chart card
+    dctx.fillStyle = '#ffffff';
+    dctx.strokeStyle = '#e4e4e7';
+    dctx.beginPath();
+    dctx.roundRect(260, 244, 630, 390, 12);
+    dctx.fill();
+    dctx.stroke();
+
+    dctx.fillStyle = '#18181b';
+    dctx.font = '600 16px -apple-system, sans-serif';
+    dctx.fillText('Динамика по дням', 284, 282);
+
+    const bars = [42, 65, 58, 84, 72, 95, 112, 98, 138, 126, 162, 188];
+    const pulse = Math.sin(t * 2.2) * 8;
+    bars.forEach((b, i) => {
+      const bx = 294 + i * 47;
+      const bh = Math.max(24, b * 1.45 + (i === bars.length - 1 ? pulse : 0));
+      const by = 586 - bh;
+      dctx.fillStyle = i >= 8 ? '#3b82f6' : '#cbd5e1';
+      dctx.beginPath();
+      dctx.roundRect(bx, by, 30, bh, 6);
+      dctx.fill();
+    });
+
+    // Right list card
+    dctx.fillStyle = '#ffffff';
+    dctx.strokeStyle = '#e4e4e7';
+    dctx.beginPath();
+    dctx.roundRect(912, 244, 304, 390, 12);
+    dctx.fill();
+    dctx.stroke();
+
+    dctx.fillStyle = '#18181b';
+    dctx.font = '600 16px -apple-system, sans-serif';
+    dctx.fillText('Новые ключи Pro', 936, 282);
+
+    const orders = ['FZ-8K2P-11A', 'FZ-4M9Q-77B', 'FZ-2X5T-04C', 'FZ-9N1V-32D', 'FZ-6R3W-88E'];
+    orders.forEach((code, i) => {
+      const y = 324 + i * 58;
+      dctx.fillStyle = '#f4f4f5';
+      dctx.beginPath();
+      dctx.roundRect(934, y, 260, 44, 8);
+      dctx.fill();
+      dctx.fillStyle = '#18181b';
+      dctx.font = '500 13px ui-monospace, monospace';
+      dctx.fillText(code, 950, y + 27);
+      dctx.fillStyle = '#16a34a';
+      dctx.font = '600 12px -apple-system, sans-serif';
+      dctx.fillText('$15', 1152, y + 27);
+    });
+
+    // Moving cursor
+    const p = (t % 12) / 12;
+    const cx = 420 + Math.sin(p * Math.PI * 2) * 260 + Math.cos(p * Math.PI * 4) * 90;
+    const cy = 360 + Math.cos(p * Math.PI * 2) * 110;
+    dctx.save();
+    dctx.translate(cx, cy);
+    dctx.shadowColor = 'rgba(0,0,0,0.3)';
+    dctx.shadowBlur = 10;
+    dctx.shadowOffsetY = 3;
+    dctx.fillStyle = '#18181b';
+    dctx.strokeStyle = '#ffffff';
+    dctx.lineWidth = 2;
+    dctx.beginPath();
+    dctx.moveTo(0, 0);
+    dctx.lineTo(0, 22);
+    dctx.lineTo(6, 17);
+    dctx.lineTo(12, 26);
+    dctx.lineTo(16, 24);
+    dctx.lineTo(10, 15);
+    dctx.lineTo(18, 15);
+    dctx.closePath();
+    dctx.fill();
+    dctx.stroke();
+    dctx.restore();
+  }
+
+  function getActiveZoomTransform(t) {
+    let scale = 1, fx = 0.5, fy = 0.5;
+    for (const z of state.zooms) {
+      const end = z.start + z.duration;
+      const trans = Math.min(0.45, z.duration * 0.28);
+      if (t >= z.start && t <= end) {
+        const easeFn = z.ease === 'snappy' ? easeSnappy : easeInOutCubic;
+        let k = 1;
+        if (t - z.start < trans) k = easeFn((t - z.start) / trans);
+        else if (end - t < trans) k = easeFn((end - t) / trans);
+        scale = 1 + (z.scale - 1) * k;
+        fx = 0.5 + (z.fx - 0.5) * k;
+        fy = 0.5 + (z.fy - 0.5) * k;
+        break;
+      }
+    }
+    return { scale, fx, fy };
+  }
+
+  function renderComposite(targetCanvas, t, showGuide = false) {
+    const tctx = targetCanvas.getContext('2d');
+    const W = targetCanvas.width;
+    const H = targetCanvas.height;
+    const scaleFactor = Math.min(W, H) / 720;
+
+    // 1. Background
+    if (state.bgId === 'custom' && state.customBgImg) {
+      const img = state.customBgImg;
+      const ir = img.width / img.height;
+      const cr = W / H;
+      let dw = W, dh = H, dx = 0, dy = 0;
+      if (ir > cr) { dw = H * ir; dx = (W - dw) / 2; }
+      else { dh = W / ir; dy = (H - dh) / 2; }
+      tctx.drawImage(img, dx, dy, dw, dh);
+    } else {
+      const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
+      const grad = tctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, bg.stops[0]);
+      grad.addColorStop(1, bg.stops[1]);
+      tctx.fillStyle = grad;
+      tctx.fillRect(0, 0, W, H);
+    }
+
+    // 2. Source dimensions
+    let src = demoCanvas, sw = demoCanvas.width, sh = demoCanvas.height;
+    if (state.sourceMode === 'video' && videoEl.readyState >= 2) {
+      src = videoEl;
+      sw = videoEl.videoWidth || 1280;
+      sh = videoEl.videoHeight || 720;
+    } else {
+      drawDemoFrame(t);
+    }
+
+    const pad = state.padding * scaleFactor;
+    const barH = state.frame === 'window' ? 28 * scaleFactor : state.frame === 'browser' ? 36 * scaleFactor : 0;
+    const availW = Math.max(80, W - pad * 2);
+    const availH = Math.max(80, H - pad * 2 - barH);
+    const sr = sw / sh;
+    let vidW = availW, vidH = vidW / sr;
+    if (vidH > availH) { vidH = availH; vidW = vidH * sr; }
+
+    const boxW = vidW;
+    const boxH = vidH + barH;
+    const boxX = (W - boxW) / 2;
+    const boxY = (H - boxH) / 2;
+    const rad = state.radius * scaleFactor;
+
+    // 3. Apply camera zoom around frame
+    const zt = getActiveZoomTransform(t);
+    tctx.save();
+    tctx.translate(W / 2, H / 2);
+    tctx.scale(zt.scale, zt.scale);
+    tctx.translate(-(boxX + vidW * zt.fx), -(boxY + barH + vidH * zt.fy));
+    // Clamp lightly when not zoomed
+    if (zt.scale === 1) {
+      tctx.restore();
+      tctx.save();
+    }
+
+    // 4. Shadow
+    if (state.shadow > 0) {
+      tctx.save();
+      tctx.shadowColor = `rgba(0,0,0,${(state.shadow / 100) * 0.65})`;
+      tctx.shadowBlur = (20 + state.shadow * 0.55) * scaleFactor;
+      tctx.shadowOffsetY = (10 + state.shadow * 0.22) * scaleFactor;
+      tctx.fillStyle = '#000';
+      tctx.beginPath();
+      tctx.roundRect(boxX, boxY, boxW, boxH, rad);
+      tctx.fill();
+      tctx.restore();
+    }
+
+    // 5. Clipped frame content
+    tctx.save();
+    tctx.beginPath();
+    tctx.roundRect(boxX, boxY, boxW, boxH, rad);
+    tctx.clip();
+
+    if (barH > 0) {
+      tctx.fillStyle = '#202024';
+      tctx.fillRect(boxX, boxY, boxW, barH);
+      const dotY = boxY + barH / 2;
+      const dotR = 4.5 * scaleFactor;
+      ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => {
+        tctx.fillStyle = c;
+        tctx.beginPath();
+        tctx.arc(boxX + (16 + i * 16) * scaleFactor, dotY, dotR, 0, Math.PI * 2);
+        tctx.fill();
+      });
+      if (state.frame === 'browser') {
+        const uw = Math.min(boxW * 0.52, 280 * scaleFactor);
+        const uh = 20 * scaleFactor;
+        const ux = boxX + (boxW - uw) / 2;
+        const uy = boxY + (barH - uh) / 2;
+        tctx.fillStyle = '#141417';
+        tctx.beginPath();
+        tctx.roundRect(ux, uy, uw, uh, 5 * scaleFactor);
+        tctx.fill();
+        tctx.fillStyle = '#8e8e93';
+        tctx.font = `${11 * scaleFactor}px -apple-system, sans-serif`;
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'middle';
+        tctx.fillText('app.example.com', ux + uw / 2, uy + uh / 2 + 0.5);
+        tctx.textAlign = 'start';
+        tctx.textBaseline = 'alphabetic';
+      }
+      tctx.fillStyle = 'rgba(255,255,255,0.08)';
+      tctx.fillRect(boxX, boxY + barH - 1, boxW, 1);
+    }
+
+    tctx.drawImage(src, boxX, boxY + barH, vidW, vidH);
+    tctx.restore();
+
+    // Crisp hairline border around frame
+    tctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    tctx.lineWidth = Math.max(1, scaleFactor);
+    tctx.beginPath();
+    tctx.roundRect(boxX, boxY, boxW, boxH, rad);
+    tctx.stroke();
+
+    // Save frame box for click-to-focus mapping
+    if (showGuide) {
+      preview._frameBox = { x: boxX, y: boxY + barH, w: vidW, h: vidH, W, H };
+    }
+
+    tctx.restore();
+
+    // 6. Focus crosshair guide (only in preview, never in export)
+    if (showGuide && state.selectedZoomId) {
+      const z = state.zooms.find(i => i.id === state.selectedZoomId);
+      if (z && zt.scale === 1) {
+        const gx = boxX + vidW * z.fx;
+        const gy = boxY + barH + vidH * z.fy;
+        tctx.save();
+        tctx.strokeStyle = 'rgba(59,130,246,0.95)';
+        tctx.lineWidth = 2;
+        tctx.beginPath();
+        tctx.arc(gx, gy, 18 * scaleFactor, 0, Math.PI * 2);
+        tctx.stroke();
+        tctx.fillStyle = 'rgba(59,130,246,0.22)';
+        tctx.fill();
+        tctx.beginPath();
+        tctx.arc(gx, gy, 3.5 * scaleFactor, 0, Math.PI * 2);
+        tctx.fillStyle = '#fff';
+        tctx.fill();
+        tctx.restore();
+      }
+    }
+
+    // 6.5. Text overlay caption
+    if (state.overlayText && state.overlayText.trim()) {
+      const txt = state.overlayText.trim();
+      tctx.save();
+      tctx.font = `600 ${Math.round(24 * scaleFactor)}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+      const tw = tctx.measureText(txt).width;
+      const px = 18 * scaleFactor;
+      const bh = 42 * scaleFactor;
+      const bx = (W - (tw + px * 2)) / 2;
+      const by = state.overlayPos === 'bottom' ? H - bh - 20 * scaleFactor : 20 * scaleFactor;
+      tctx.fillStyle = 'rgba(15, 15, 17, 0.78)';
+      tctx.beginPath();
+      tctx.roundRect(bx, by, tw + px * 2, bh, 10 * scaleFactor);
+      tctx.fill();
+      tctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      tctx.lineWidth = Math.max(1, scaleFactor);
+      tctx.stroke();
+      tctx.fillStyle = '#f4f4f5';
+      tctx.textAlign = 'center';
+      tctx.textBaseline = 'middle';
+      tctx.fillText(txt, W / 2, by + bh / 2 + 1);
+      tctx.restore();
+    }
+
+    // 7. Watermark
+    if (state.watermark && !state.isPro) {
+      const label = 'clipdeck.app';
+      tctx.save();
+      tctx.font = `500 ${13 * scaleFactor}px -apple-system, sans-serif`;
+      const tw = tctx.measureText(label).width;
+      const px = 10 * scaleFactor;
+      const py = 5 * scaleFactor;
+      const rx = W - tw - px * 2 - 14 * scaleFactor;
+      const ry = H - 22 * scaleFactor - py - 10 * scaleFactor;
+      tctx.fillStyle = 'rgba(0,0,0,0.45)';
+      tctx.beginPath();
+      tctx.roundRect(rx, ry, tw + px * 2, 20 * scaleFactor + py, 6 * scaleFactor);
+      tctx.fill();
+      tctx.fillStyle = 'rgba(255,255,255,0.86)';
+      tctx.textBaseline = 'middle';
+      tctx.fillText(label, rx + px, ry + (20 * scaleFactor + py) / 2 + 0.5);
+      tctx.restore();
+    }
+  }
+
+  function resizeCanvas() {
+    const dim = ASPECTS[state.aspect];
+    preview.width = dim.w;
+    preview.height = dim.h;
+  }
+
+  function syncProUI() {
+    const btn = $('btnProModal');
+    const sw = $('wmSwitch');
+    const tag = $('wmProTag');
+    if (state.isPro) {
+      btn.textContent = 'Pro активен';
+      btn.classList.add('unlocked');
+      tag.style.display = 'none';
+    } else {
+      btn.textContent = 'Pro — $15';
+      btn.classList.remove('unlocked');
+      tag.style.display = '';
+    }
+    sw.classList.toggle('on', !state.watermark);
+  }
+
+  function renderSwatches() {
+    const wrap = $('bgSwatches');
+    wrap.innerHTML = '';
+    BACKGROUNDS.forEach(bg => {
+      const el = document.createElement('button');
+      el.className = 'swatch' + (state.bgId === bg.id ? ' active' : '');
+      el.style.background = bg.css;
+      el.title = bg.id;
+      el.addEventListener('click', () => {
+        state.bgId = bg.id;
+        renderSwatches();
+      });
+      wrap.appendChild(el);
+    });
+    const custom = document.createElement('button');
+    custom.className = 'swatch' + (state.bgId === 'custom' ? ' active' : '');
+    custom.textContent = '+';
+    custom.title = 'Загрузить свой фон';
+    custom.addEventListener('click', () => $('bgFileInput').click());
+    wrap.appendChild(custom);
+  }
+
+  function renderZoomTrack() {
+    const track = $('trackZooms');
+    track.innerHTML = '';
+    const dur = Math.max(0.1, state.duration);
+    state.zooms.forEach(z => {
+      const el = document.createElement('div');
+      el.className = 'zoom-pill' + (state.selectedZoomId === z.id ? ' active' : '');
+      el.style.left = `${(z.start / dur) * 100}%`;
+      el.style.width = `${Math.max(4, (z.duration / dur) * 100)}%`;
+      el.textContent = `${z.scale.toFixed(1)}×`;
+      el.title = `${fmtTime(z.start)} – ${fmtTime(z.start + z.duration)}`;
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        state.selectedZoomId = z.id;
+        seek(z.start + 0.05);
+        renderZoomTrack();
+        renderZoomEditor();
+      });
+      track.appendChild(el);
+    });
+  }
+
+  function renderZoomEditor() {
+    const box = $('zoomEditor');
+    const badge = $('zoomBadge');
+    const z = state.zooms.find(i => i.id === state.selectedZoomId);
+    const hint = $('stageHint');
+    preview.classList.toggle('focus-mode', !!z);
+    hint.classList.toggle('visible', !!z);
+
+    if (!z) {
+      badge.textContent = '';
+      box.innerHTML = '<div class="empty-note">Выбери блок на дорожке снизу или нажми «+ Зум»</div>';
+      return;
+    }
+
+    badge.textContent = `${fmtTime(z.start)} · ${z.scale.toFixed(1)}×`;
+    box.innerHTML = `
+      <div class="control">
+        <div class="control-head"><span>Масштаб</span><span class="control-val" id="zScaleVal">${z.scale.toFixed(2)}×</span></div>
+        <input type="range" id="zScale" min="1.2" max="2.6" step="0.05" value="${z.scale}">
+      </div>
+      <div class="control" style="margin-top:8px;">
+        <div class="control-head"><span>Старт</span><span class="control-val" id="zStartVal">${fmtTime(z.start)}</span></div>
+        <input type="range" id="zStart" min="0" max="${Math.max(0.1, state.duration - 0.5).toFixed(1)}" step="0.1" value="${z.start.toFixed(1)}">
+      </div>
+      <div class="control" style="margin-top:8px;">
+        <div class="control-head"><span>Длительность</span><span class="control-val" id="zDurVal">${z.duration.toFixed(1)}с</span></div>
+        <input type="range" id="zDur" min="0.8" max="${Math.min(12, state.duration).toFixed(1)}" step="0.1" value="${z.duration.toFixed(1)}">
+      </div>
+      <div class="control" style="margin-top:8px;">
+        <div class="control-head"><span>Переход</span></div>
+        <div class="segmented full" id="zEaseGroup">
+          <button data-ease="smooth" class="${z.ease === 'smooth' ? 'active' : ''}">Плавный</button>
+          <button data-ease="snappy" class="${z.ease === 'snappy' ? 'active' : ''}">Резкий</button>
+        </div>
+      </div>
+      <button class="btn btn-danger" id="zDelete" style="width:100%; justify-content:center; margin-top:10px;">Удалить блок</button>
+    `;
+
+    $('zScale').addEventListener('input', e => {
+      z.scale = parseFloat(e.target.value);
+      $('zScaleVal').textContent = `${z.scale.toFixed(2)}×`;
+      badge.textContent = `${fmtTime(z.start)} · ${z.scale.toFixed(1)}×`;
+      renderZoomTrack();
+    });
+    $('zStart').addEventListener('input', e => {
+      z.start = Math.min(parseFloat(e.target.value), Math.max(0, state.duration - z.duration));
+      $('zStartVal').textContent = fmtTime(z.start);
+      badge.textContent = `${fmtTime(z.start)} · ${z.scale.toFixed(1)}×`;
+      renderZoomTrack();
+    });
+    $('zDur').addEventListener('input', e => {
+      z.duration = Math.min(parseFloat(e.target.value), Math.max(0.8, state.duration - z.start));
+      $('zDurVal').textContent = `${z.duration.toFixed(1)}с`;
+      renderZoomTrack();
+    });
+    $('zEaseGroup').querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        z.ease = btn.dataset.ease;
+        renderZoomEditor();
+      });
+    });
+    $('zDelete').addEventListener('click', () => {
+      state.zooms = state.zooms.filter(i => i.id !== z.id);
+      state.selectedZoomId = null;
+      renderZoomTrack();
+      renderZoomEditor();
+      toast('Блок зума удалён');
+    });
+  }
+
+  function updateTimelineUI() {
+    const dur = Math.max(0.1, state.duration);
+    const pct = Math.max(0, Math.min(100, (state.currentTime / dur) * 100));
+    $('tcCurrent').textContent = fmtTime(state.currentTime);
+    $('tcTotal').textContent = fmtTime(state.duration);
+    $('trackProgress').style.width = `${pct}%`;
+    $('playhead').style.left = `${pct}%`;
+    $('iconPlay').innerHTML = state.playing
+      ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
+      : '<polygon points="6 4 20 12 6 20 6 4"/>';
+  }
+
+  function seek(t) {
+    state.currentTime = Math.max(0, Math.min(state.duration, t));
+    if (state.sourceMode === 'video' && isFinite(videoEl.duration)) {
+      videoEl.currentTime = state.currentTime;
+    }
+    updateTimelineUI();
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+    if (state.sourceMode === 'video') {
+      if (state.playing) videoEl.play().catch(() => {});
+      else videoEl.pause();
+    }
+    updateTimelineUI();
+  }
+
+  function loadVideoBlob(file, name) {
+    if (videoUrl) URL.revokeObjectURL(videoUrl);
+    videoUrl = URL.createObjectURL(file);
+    videoEl.src = videoUrl;
+    videoEl.onloadedmetadata = () => {
+      state.sourceMode = 'video';
+      state.sourceName = name || file.name || 'Видео';
+      state.duration = Math.max(1, isFinite(videoEl.duration) ? videoEl.duration : 12);
+      state.currentTime = 0;
+      state.zooms = [];
+      state.selectedZoomId = null;
+      $('sourceBadge').textContent = state.sourceName;
+      videoEl.currentTime = 0;
+      state.playing = true;
+      videoEl.play().catch(() => { state.playing = false; });
+      renderZoomTrack();
+      renderZoomEditor();
+      updateTimelineUI();
+      toast('Видео загружено');
+    };
+    videoEl.onerror = () => toast('Не удалось открыть этот формат видео');
+  }
+
+  // Click on canvas to set zoom focus point
+  preview.addEventListener('click', e => {
+    const z = state.zooms.find(i => i.id === state.selectedZoomId);
+    const fb = preview._frameBox;
+    if (!z || !fb) return;
+    const rect = preview.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) * (preview.width / rect.width);
+    const cy = (e.clientY - rect.top) * (preview.height / rect.height);
+    z.fx = Math.max(0.08, Math.min(0.92, (cx - fb.x) / fb.w));
+    z.fy = Math.max(0.08, Math.min(0.92, (cy - fb.y) / fb.h));
+    toast('Точка зума обновлена');
+  });
+
+  // Drag & Drop video
+  const stage = $('stage');
+  ['dragenter', 'dragover'].forEach(ev => stage.addEventListener(ev, e => {
+    e.preventDefault();
+    stage.classList.add('dragover');
+  }));
+  ['dragleave', 'drop'].forEach(ev => stage.addEventListener(ev, e => {
+    e.preventDefault();
+    stage.classList.remove('dragover');
+  }));
+  stage.addEventListener('drop', e => {
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && f.type.startsWith('video/')) loadVideoBlob(f, f.name);
+    else toast('Перетащи видеофайл (MP4, WebM, MOV)');
+  });
+
+  // Header controls
+  $('btnOpenVideo').addEventListener('click', () => $('videoFileInput').click());
+  $('videoFileInput').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (f) loadVideoBlob(f, f.name);
+    e.target.value = '';
+  });
+
+  $('btnRecordScreen').addEventListener('click', async () => {
+    if (mediaRecorderRec && mediaRecorderRec.state === 'recording') {
+      mediaRecorderRec.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      toast('Браузер не поддерживает запись экрана здесь');
+      return;
+    }
+    try {
+      recStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const chunks = [];
+      mediaRecorderRec = new MediaRecorder(recStream);
+      mediaRecorderRec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+      mediaRecorderRec.onstop = () => {
+        recStream.getTracks().forEach(tr => tr.stop());
+        $('btnRecordScreen').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg> Запись';
+        if (chunks.length) loadVideoBlob(new Blob(chunks, { type: 'video/webm' }), 'Запись экрана');
+      };
+      recStream.getVideoTracks()[0].onended = () => {
+        if (mediaRecorderRec && mediaRecorderRec.state === 'recording') mediaRecorderRec.stop();
+      };
+      mediaRecorderRec.start();
+      $('btnRecordScreen').innerHTML = '<svg viewBox="0 0 24 24" fill="#ef4444"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> Стоп';
+      toast('Идёт запись экрана — нажми «Стоп», когда закончишь');
+    } catch (err) {
+      toast('Запись отменена или недоступна');
+    }
+  });
+
+  $('aspectGroup').querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.aspect = btn.dataset.aspect;
+      $('aspectGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      resizeCanvas();
+    });
+  });
+
+  // Inspector controls
+  $('bgFileInput').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      state.customBgImg = img;
+      state.bgId = 'custom';
+      renderSwatches();
+      toast('Свой фон применён');
+    };
+    img.src = URL.createObjectURL(f);
+    e.target.value = '';
+  });
+
+  $('rangePadding').addEventListener('input', e => {
+    state.padding = parseInt(e.target.value, 10);
+    $('valPadding').textContent = `${state.padding}px`;
+  });
+  $('rangeRadius').addEventListener('input', e => {
+    state.radius = parseInt(e.target.value, 10);
+    $('valRadius').textContent = `${state.radius}px`;
+  });
+  $('rangeShadow').addEventListener('input', e => {
+    state.shadow = parseInt(e.target.value, 10);
+    $('valShadow').textContent = `${state.shadow}%`;
+  });
+  $('frameGroup').querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.frame = btn.dataset.frame;
+      $('frameGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  $('watermarkToggle').addEventListener('click', () => {
+    if (!state.isPro) {
+      openProModal();
+      return;
+    }
+    state.watermark = !state.watermark;
+    syncProUI();
+  });
+
+  // Timeline controls
+  $('btnPlay').addEventListener('click', togglePlay);
+  $('btnRestart').addEventListener('click', () => seek(0));
+  $('btnAddZoom').addEventListener('click', () => {
+    const dur = Math.min(2.6, Math.max(0.8, state.duration - state.currentTime));
+    const start = Math.max(0, Math.min(state.currentTime, state.duration - dur));
+    const id = 'z' + Date.now();
+    state.zooms.push({ id, start, duration: dur, scale: 1.6, fx: 0.5, fy: 0.5, ease: 'smooth' });
+    state.selectedZoomId = id;
+    renderZoomTrack();
+    renderZoomEditor();
+    toast('Зум добавлен — кликни по превью, чтобы выбрать точку');
+  });
+
+  function scrubAtClientX(clientX) {
+    const rect = $('trackScrub').getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    seek(ratio * state.duration);
+  }
+  $('trackScrub').addEventListener('mousedown', e => { draggingScrub = true; scrubAtClientX(e.clientX); });
+  window.addEventListener('mousemove', e => { if (draggingScrub) scrubAtClientX(e.clientX); });
+  window.addEventListener('mouseup', () => { draggingScrub = false; });
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  });
+
+  // Pro modal
+  function openProModal() {
+    $('licenseError').textContent = '';
+    $('proModal').classList.add('open');
+  }
+  $('btnProModal').addEventListener('click', openProModal);
+  $('btnClosePro').addEventListener('click', () => $('proModal').classList.remove('open'));
+  $('proModal').addEventListener('click', e => { if (e.target === $('proModal')) $('proModal').classList.remove('open'); });
+  $('btnActivatePro').addEventListener('click', () => {
+    const key = $('licenseInput').value.trim().toUpperCase();
+    if (key === 'PRO-DEMO' || /^FZ-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
+      state.isPro = true;
+      state.watermark = false;
+      try { localStorage.setItem('framezoom_pro', '1'); } catch (e) {}
+      syncProUI();
+      $('proModal').classList.remove('open');
+      toast('Pro активирован — водяной знак отключён');
+    } else {
+      $('licenseError').textContent = 'Неверный ключ. Для теста введи PRO-DEMO';
+    }
+  });
+
+  // Export modal & real canvas export
+  $('btnExportModal').addEventListener('click', () => {
+    if (state.exporting) return;
+    $('exportProgressWrap').style.display = 'none';
+    $('btnStartExport').disabled = false;
+    $('btnStartExport').textContent = 'Скачать видео';
+    $('exportModal').classList.add('open');
+  });
+  $('btnCloseExport').addEventListener('click', () => {
+    if (state.exporting) {
+      exportCancel = true;
+      if (exportRecorder && exportRecorder.state === 'recording') exportRecorder.stop();
+    }
+    $('exportModal').classList.remove('open');
+  });
+
+  $('exportQualityGroup').querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = parseInt(btn.dataset.q, 10);
+      if (q > 720 && !state.isPro) {
+        $('exportModal').classList.remove('open');
+        openProModal();
+        toast('1080p и 4K доступны в Pro');
+        return;
+      }
+      state.exportQuality = q;
+      $('exportQualityGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  $('btnStartExport').addEventListener('click', async () => {
+    if (typeof MediaRecorder === 'undefined') {
+      toast('Экспорт не поддерживается в этом браузере');
+      return;
+    }
+    const base = ASPECTS[state.aspect];
+    const mult = state.exportQuality / 720;
+    const expCanvas = document.createElement('canvas');
+    expCanvas.width = Math.round(base.w * mult);
+    expCanvas.height = Math.round(base.h * mult);
+
+    const mimeCandidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+    const stream = expCanvas.captureStream(30);
+    const chunks = [];
+    exportRecorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 6000000 * mult } : undefined);
+    exportCancel = false;
+    state.exporting = true;
+    $('exportProgressWrap').style.display = 'flex';
+    $('btnStartExport').disabled = true;
+    $('btnStartExport').textContent = 'Идёт экспорт…';
+
+    const wasPlaying = state.playing;
+    state.playing = false;
+    if (state.sourceMode === 'video') videoEl.pause();
+
+    exportRecorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    exportRecorder.onstop = () => {
+      state.exporting = false;
+      state.playing = wasPlaying;
+      $('btnStartExport').disabled = false;
+      $('btnStartExport').textContent = 'Скачать видео';
+      $('exportModal').classList.remove('open');
+      if (!exportCancel && chunks.length) {
+        const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `framezoom-${state.aspect.replace(':', 'x')}.webm`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        toast('Видео готово и сохранено');
+      } else if (exportCancel) {
+        toast('Экспорт отменён');
+      }
+    };
+
+    exportRecorder.start();
+    const startTs = performance.now();
+    const durMs = state.duration * 1000;
+
+    async function stepExport() {
+      if (exportCancel) return;
+      const elapsed = performance.now() - startTs;
+      const t = Math.min(state.duration, elapsed / 1000);
+      if (state.sourceMode === 'video' && isFinite(videoEl.duration)) {
+        videoEl.currentTime = t;
+      }
+      renderComposite(expCanvas, t, false);
+      const pct = Math.min(100, Math.round((elapsed / durMs) * 100));
+      $('exportBar').style.width = `${pct}%`;
+      $('exportPct').textContent = `${pct}%`;
+      $('exportStatusText').textContent = `${fmtTime(t)} / ${fmtTime(state.duration)}`;
+      if (elapsed < durMs) {
+        requestAnimationFrame(stepExport);
+      } else {
+        exportRecorder.stop();
+      }
+    }
+    stepExport();
+  });
+
+  // Main render loop
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastFrameTs) / 1000);
+    lastFrameTs = now;
+    if (state.playing && !state.exporting) {
+      if (state.sourceMode === 'video' && isFinite(videoEl.duration)) {
+        if (videoEl.ended) { videoEl.currentTime = 0; videoEl.play().catch(() => {}); }
+        state.currentTime = videoEl.currentTime;
+      } else {
+        state.currentTime += dt * (state.speed || 1);
+        if (state.currentTime >= state.duration) state.currentTime = 0;
+      }
+      updateTimelineUI();
+    }
+    renderComposite(preview, state.currentTime, true);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  // Autosave (localStorage)
+  const SAVE_KEY = 'clipdeck_project_v1';
+  let saveTimer = null;
+  function saveProject() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        const data = {
+          aspect: state.aspect,
+          bgId: state.bgId === 'custom' ? 'slate' : state.bgId,
+          padding: state.padding,
+          radius: state.radius,
+          shadow: state.shadow,
+          frame: state.frame,
+          overlayText: state.overlayText,
+          overlayPos: state.overlayPos,
+          speed: state.speed,
+          zooms: state.zooms
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        const st = $('saveStatus');
+        if (st) st.textContent = 'Сохранено';
+      } catch (e) {}
+    }, 250);
+  }
+
+  function loadSavedProject() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.aspect && ASPECTS[d.aspect]) state.aspect = d.aspect;
+      if (d.bgId) state.bgId = d.bgId;
+      if (typeof d.padding === 'number') state.padding = d.padding;
+      if (typeof d.radius === 'number') state.radius = d.radius;
+      if (typeof d.shadow === 'number') state.shadow = d.shadow;
+      if (d.frame) state.frame = d.frame;
+      if (typeof d.overlayText === 'string') state.overlayText = d.overlayText;
+      if (d.overlayPos === 'top' || d.overlayPos === 'bottom') state.overlayPos = d.overlayPos;
+      if (typeof d.speed === 'number') state.speed = d.speed;
+      if (Array.isArray(d.zooms)) state.zooms = d.zooms;
+    } catch (e) {}
+  }
+
+  function syncAllControls() {
+    $('rangePadding').value = state.padding;
+    $('valPadding').textContent = `${state.padding}px`;
+    $('rangeRadius').value = state.radius;
+    $('valRadius').textContent = `${state.radius}px`;
+    $('rangeShadow').value = state.shadow;
+    $('valShadow').textContent = `${state.shadow}%`;
+    $('overlayText').value = state.overlayText;
+    $('aspectGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.aspect === state.aspect));
+    $('frameGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.frame === state.frame));
+    $('overlayPosGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.pos === state.overlayPos));
+    $('speedGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', parseFloat(b.dataset.speed) === state.speed));
+  }
+
+  $('overlayText').addEventListener('input', e => {
+    state.overlayText = e.target.value;
+    saveProject();
+  });
+  $('overlayPosGroup').querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.overlayPos = btn.dataset.pos;
+      $('overlayPosGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      saveProject();
+    });
+  });
+  $('speedGroup').querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.speed = parseFloat(btn.dataset.speed);
+      videoEl.playbackRate = state.speed;
+      $('speedGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      saveProject();
+    });
+  });
+  $('btnSnapshot').addEventListener('click', () => {
+    const snap = document.createElement('canvas');
+    snap.width = preview.width;
+    snap.height = preview.height;
+    renderComposite(snap, state.currentTime, false);
+    const a = document.createElement('a');
+    a.href = snap.toDataURL('image/png');
+    a.download = `clipdeck-frame-${state.currentTime.toFixed(1)}s.png`;
+    a.click();
+    toast('Снимок PNG сохранён');
+  });
+  $('btnResetProject').addEventListener('click', () => {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    state.aspect = '16:9';
+    state.bgId = 'slate';
+    state.customBgImg = null;
+    state.padding = 64;
+    state.radius = 16;
+    state.shadow = 60;
+    state.frame = 'window';
+    state.overlayText = '';
+    state.overlayPos = 'top';
+    state.speed = 1;
+    videoEl.playbackRate = 1;
+    resizeCanvas();
+    syncAllControls();
+    renderSwatches();
+    toast('Настройки сброшены');
+  });
+
+  // Save on key existing controls
+  ['rangePadding', 'rangeRadius', 'rangeShadow', 'aspectGroup', 'frameGroup', 'btnAddZoom'].forEach(id => {
+    $(id).addEventListener('click', saveProject);
+    $(id).addEventListener('input', saveProject);
+  });
+
+  // Init
+  loadSavedProject();
+  resizeCanvas();
+  syncAllControls();
+  renderSwatches();
+  syncProUI();
+  renderZoomTrack();
+  renderZoomEditor();
+  updateTimelineUI();
+  rafId = requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
